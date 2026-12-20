@@ -6,9 +6,9 @@
 > - macOS 26（Tahoe）(稳定)
 > - 现已通过 `AirLinkCore.kext` 原生支持 **macOS 15 / 26 自动切换**，同一份 EFI 即可跨系统启动，无需手动替换驱动版本。
 
-面向 **上述支持系统** 的原生 Wi-Fi + 隔空投送（AWDL / AirDrop）模块化独立驱动合集，基于 [MT7922AirLink](https://github.com/angus666888/MT7922AirLink) 架构演进。目前已涵盖 **MediaTek（MTK）**、**Intel**、**Realtek（未测试）** 三大平台无线网卡，并将持续扩展 Qualcomm（QCN）等更多 Wi-Fi 芯片支持。
+面向 **上述支持系统** 的原生 Wi-Fi + 隔空投送（AWDL / AirDrop）+ **无线随航（Wireless Sidecar / `llw0`）**模块化独立驱动合集，基于 [MT7922AirLink](https://github.com/angus666888/MT7922AirLink) 架构演进。目前已涵盖 **MediaTek（MTK）**、**Intel**、**Realtek（未测试）** 三大平台无线网卡，并将持续扩展 Qualcomm（QCN）等更多 Wi-Fi 芯片支持。
 
-驱动采用 **核心协议栈（`AirLinkCore`）+ 硬件底层驱动（`MT76` / `Intel` / `RTL`）** 的分层架构，所有组件均为独立实现，**无需任何第三方框架、用户态守护进程或注入工具**，直接提供原生 macOS Wi-Fi 与隔空投送体验。
+驱动采用 **核心协议栈（`AirLinkCore`）+ 硬件底层驱动（`MT76` / `Intel` / `RTL`）** 的分层架构，所有组件均为独立实现，**无需任何第三方框架、用户态守护进程或注入工具**，直接提供原生 macOS Wi-Fi、隔空投送与无线随航体验。
 
 > [!IMPORTANT]
 > **项目说明与版本提示**
@@ -44,10 +44,11 @@
 ## 核心特性
 
 - **分层模块化架构（Core + 硬件后端）**：
-  - **`AirLinkCore.kext`（必装核心）**：统一负责 IO80211 / Skywalk / AWDL / RoC 等上层协议栈及多系统版本兼容。
+  - **`AirLinkCore.kext`（必装核心）**：统一负责 IO80211 / Skywalk / AWDL / LLW（`llw0`）/ RoC 等上层协议栈及多系统版本兼容。
   - **硬件底层驱动（按品牌单选）**：`MT76AirLink.kext` / `IntelAirLink.kext` / `RTLAirLink.kext` 仅负责各平台 PCIe 总线、DMA 与固件加载，统一接入 `AirLinkCore`，方便独立迭代与快速修复。
 - **macOS 15 / 26 自动切换**：`AirLinkCore.kext` 内嵌 `AirLinkStack15.kext`（Darwin 24）与 `AirLinkStack26.kext`（Darwin 25）插件，按当前启动的 macOS 版本自动匹配加载。
-- **完全原生、零依赖**：直接接入 macOS 原生 Wi-Fi 菜单与隔空投送，无需任何第三方客户端。
+- **完全原生、零依赖**：直接接入 macOS 原生 Wi-Fi 菜单、隔空投送与无线随航，无需任何第三方客户端。
+- **原生无线随航（Wireless Sidecar，已实机验证）**：通过 `AirLinkCore.kext` 内置低延迟无线通道（`llw0` / RTG）支持 Mac 与 iPad **无线随航**（`MT7922` 已实机验证可用；需搭配支持 Continuity 蓝牙广播的配套蓝牙驱动，且机型本身满足随航硬件编码要求）。
 - **独家 RoC 调度**：支持非 149 信道 Wi-Fi 环境下的并发隔空投送，传输不断网且速率可达 20 MB/s 以上；149 信道下同样保持高速稳定。
 - **推荐系统**：建议使用 **macOS 26 及以上版本**，以获得最佳稳定性与性能表现。
 - **高速无线连接（Wi-Fi 6 / 6E / 7）**：原生支持 80 MHz 2SS HE AWDL 高速连接，不阻断常规 Wi-Fi 通信，日常收发与大流量吞吐稳定（部分芯片 160 MHz 常规数据链路持续完善中）。
@@ -62,7 +63,7 @@
 
 | 驱动名称 | 说明 | 备注 |
 | --- | --- | --- |
-| **`AirLinkCore.kext`** | 上层 Wi-Fi / AWDL / RoC 协议栈与总线抽象层 | **所有网卡必装**；内含 `AirLinkStack15.kext`（macOS 15）与 `AirLinkStack26.kext`（macOS 26），自动按系统版本切换 |
+| **`AirLinkCore.kext`** | 上层 Wi-Fi / AWDL / LLW（`llw0`）/ RoC 协议栈与总线抽象层 | **所有网卡必装**；内含 `AirLinkStack15.kext`（macOS 15）与 `AirLinkStack26.kext`（macOS 26），自动按系统版本切换，提供原生隔空投送与无线随航支持 |
 
 ### 2. 硬件底层驱动（三选一）
 
@@ -70,26 +71,26 @@
 
 | 驱动名称 | 适用芯片平台 | 常见型号示例 | 已包含的 PCIe `VID:PID` |
 | --- | --- | --- | --- |
-| **`MT76AirLink.kext`** | MediaTek (MTK) | **MT7922 / RZ616（已实机验证）**、**MT7902（已实机验证）**、MT7921 / RZ608、MT7925 / RZ717、MT7927 / RZ738、MT7662 / MT7612 等 | `14c3:7922`、`17cb:7922`、`14c3:0616`、`0b48:0616`、`14c3:7961`、`14c3:0608`、`14c3:7920`、`14c3:7902`、`14c3:7925`、`14c3:0717`、`14c3:7927`、`14c3:6639`、`14c3:0738`、`14c3:7928`、`14c3:7935`、`14c3:7662`、`14c3:7612`、`14c3:7602`、`14c3:7610`、`14c3:7630`、`14c3:7650` |
+| **`MT76AirLink.kext`** | MediaTek (MTK) | **MT7922 / RZ616（已实机验证：Wi-Fi / AirDrop / 无线随航）**、**MT7902（已实机验证）**、MT7921 / RZ608、MT7925 / RZ717、MT7927 / RZ738、MT7662 / MT7612 等 | `14c3:7922`、`17cb:7922`、`14c3:0616`、`0b48:0616`、`14c3:7961`、`14c3:0608`、`14c3:7920`、`14c3:7902`、`14c3:7925`、`14c3:0717`、`14c3:7927`、`14c3:6639`、`14c3:0738`、`14c3:7928`、`14c3:7935`、`14c3:7662`、`14c3:7612`、`14c3:7602`、`14c3:7610`、`14c3:7630`、`14c3:7650` |
 | **`IntelAirLink.kext`** | Intel | AX200、AX201 (CNVi)、AX210、AX211 (CNVi)、BE200 / BE201 等 | `8086:2723`、`8086:02f0`、`8086:06f0`、`8086:43f0`、`8086:a0f0`、`8086:51f0`、`8086:51f1`、`8086:54f0`、`8086:7a70`、`8086:7af0`、`8086:7e40`、`8086:2725`、`8086:272b`、`8086:272c`、`8086:a840`、`8086:7740` |
 | **`RTLAirLink.kext`** | Realtek | RTL8821CE、RTL8822BE / CE、RTL8851BE、RTL8852AE / BE / CE、RTL8922AE 等 | `10ec:d723`、`10ec:8723`、`10ec:c821`、`10ec:c82a`、`10ec:c82b`、`10ec:b822`、`10ec:c822`、`10ec:c82c`、`10ec:b851`、`10ec:8852`、`10ec:a85a`、`10ec:b852`、`10ec:b85b`、`10ec:b520`、`10ec:c852`、`10ec:8922` |
 
 > [!TIP]
 > **实机验证状态与缺失 `VID:PID` 申请说明**
-> - **已实机验证（明确支持）**：目前 **`MT7922` 系列**与 **`MT7902` 系列**均已完成实机验证（Wi-Fi 与双向隔空投送正常工作），属于明确支持的系列。
+> - **已实机验证（明确支持）**：目前 **`MT7922` 系列**已完成 Wi-Fi、双向隔空投送（AirDrop）与**无线随航（Wireless Sidecar）**实机验证，**`MT7902` 系列**已完成 Wi-Fi 与双向隔空投送实机验证，均属于明确支持的系列。
 > - **缺失 `VID:PID` 可免日志直接申请**：如果你的网卡属于 **`MT7922` 或 `MT7902` 系列**，但其具体的 PCIe `VID:PID` 组合目前缺失或不在项目匹配表内，**可以直接在 Issue 中提供你的 `VID:PID` 申请添加，无需提交任何测试日志（log）**。
 > - **其余芯片系列**：上表其余型号已内置基础匹配表与固件/硬件适配代码，但实机验证进度各不相同；使用中如遇加载失败或适配问题，请在提交 Issue 时附带测试日志以便排查。
 
 ## 快速安装指南
 
 1. **查看网卡 PCIe `VID:PID`**
-   - **Windows**：设备管理器 → 网络适配器 → 双击无线网卡 → 详细信息 → 硬件 ID（如 `PCI\VEN_14C3&DEV_7902` 即 `14c3:7902`）。
-   - **macOS**：可使用 Hackintool（PCIe 页面）或终端 `ioreg` 查看无线网卡的 `IOName`（如 `pci14c3,7902`、`pci8086,2725`）。
+  - **Windows**：设备管理器 → 网络适配器 → 双击无线网卡 → 详细信息 → 硬件 ID（如 `PCI\VEN_14C3&DEV_7902` 即 `14c3:7902`）。
+  - **macOS**：可使用 Hackintool（PCIe 页面）或终端 `ioreg` 查看无线网卡的 `IOName`（如 `pci14c3,7902`、`pci8086,2725`）。
 2. **下载并放入 EFI**
-   - 在 [Releases](https://www.google.com/search?q=..%2F..%2Freleases) 下载 **`AirLinkCore.kext`** 以及对应你网卡品牌的硬件 `.kext`（如 `MT76AirLink.kext`），一并放入 `EFI/OC/Kexts/`。
-   - **重要**：使用前请先在 OpenCore `config.plist → Kernel → Add` 中**禁用或移除其他同类 Wi-Fi 驱动**（如 `itlwm`、`AirportItlwm`、`ForbiddenItlwm`、旧版独立 `MT7922AirLink` 等），避免驱动抢占冲突。
+  - 在 [Releases](https://www.google.com/search?q=..%2F..%2Freleases) 下载 **`AirLinkCore.kext`** 以及对应你网卡品牌的硬件 `.kext`（如 `MT76AirLink.kext`），一并放入 `EFI/OC/Kexts/`。
+  - **重要**：使用前请先在 OpenCore `config.plist → Kernel → Add` 中**禁用或移除其他同类 Wi-Fi 驱动**（如 `itlwm`、`AirportItlwm`、`ForbiddenItlwm`、旧版独立 `MT7922AirLink` 等），避免驱动抢占冲突。
 3. **配置 OpenCore（`Kernel → Add` 顺序与 PlugIns）**
-   - **`AirLinkCore.kext` 内部包含 PlugIns，必须把主 kext、PlugIns 和硬件驱动一起加入 `Kernel → Add`**（使用 OpenCore Configurator / ProperTree 的快照功能会自动扫入），并确保 **`AirLinkCore.kext` 位于最前面**：
+  - **`AirLinkCore.kext` 内部包含 PlugIns，必须把主 kext、PlugIns 和硬件驱动一起加入 `Kernel → Add`**（使用 OpenCore Configurator / ProperTree 的快照功能会自动扫入），并确保 **`AirLinkCore.kext` 位于最前面**：
      <img width="1248" height="260" alt="66077afc54924de9ca771beb528e2e4a" src="https://github.com/user-attachments/assets/d3fc3ede-2599-445c-8d4e-015aedfb2f6d" />
 
 
@@ -100,9 +101,9 @@
    | 3 | `AirLinkCore.kext/Contents/PlugIns/AirLinkStack26.kext` | `25.0.0` | 留空或`25.99.99` | macOS 26 协议栈插件 |
    | 4 | `MT76AirLink.kext`（或 `IntelAirLink.kext` / `RTLAirLink.kext`） | 留空 | 留空 | 对应网卡的硬件驱动（三选一） |
 
-   - ~~`MinKernel` / `MaxKernel` 即使留空，系统也会根据内核依赖自动选择对应的 Stack 插件；填上可让 OpenCore 在启动阶段直接跳过不匹配的插件。~~
-   - 保存 `config.plist` 后重启即可生效。
-   - 配套蓝牙驱动（MediaTek 网卡）可配合个人 Profile 中的蓝牙 guide 内的指定类型驱动使用。
+- ~~`MinKernel` / `MaxKernel` 即使留空，系统也会根据内核依赖自动选择对应的 Stack 插件；填上可让 OpenCore 在启动阶段直接跳过不匹配的插件。~~
+- 保存 `config.plist` 后重启即可生效。
+- 配套蓝牙驱动（MediaTek 网卡）可配合个人 Profile 中的蓝牙 guide 内的指定类型驱动使用（使用隔空投送与无线随航建议搭配对应蓝牙驱动）。
 
 ## `14c3:7922` 设备特别说明
 
@@ -117,7 +118,7 @@
 
 | Component | Source | Notes |
 | --- | --- | --- |
-| **AirLinkCore** | 独立实现 | 统一承载 IO80211 / Skywalk / AWDL / RoC 协议栈与 macOS 15 / 26 自动切换 |
+| **AirLinkCore** | 独立实现 | 统一承载 IO80211 / Skywalk / AWDL / LLW（`llw0`）/ RoC 协议栈与 macOS 15 / 26 自动切换 |
 | **MediaTek Wi-Fi** | `linux/drivers/net/wireless/mediatek/mt76` | 仅参考芯片初始化、固件接口及寄存器定义 |
 | **Intel Wi-Fi** | `linux/drivers/net/wireless/intel/iwlwifi` | 仅参考芯片初始化、固件接口及寄存器定义 |
 | **Realtek Wi-Fi** | `linux/drivers/net/wireless/realtek/rtw88` / `rtw89` | 仅参考芯片初始化、固件接口及寄存器定义 |
