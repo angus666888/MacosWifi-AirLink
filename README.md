@@ -10,6 +10,9 @@
 > **原生无线随航（Wireless Sidecar / `llw0`）已支持**
 > - 现已通过 `AirLinkCore.kext` 打通原生低延迟无线通道（`llw0`），支持 Mac 与 iPad **无线随航**。
 > - **已实机验证**：`MT7922` + `macOS 26` + `iPad` 无线随航可用（需配合支持 Continuity 广播的配套蓝牙驱动，且机型满足随航硬件编码要求；其余芯片欢迎实测反馈 log）。
+> - <img width="4096" height="1890" alt="79380091DF1BB8C1711B19631A29C978" src="https://github.com/user-attachments/assets/6c006c9d-8ed5-4c3a-ad10-6016a6130b82" />
+
+
 
 面向 **上述支持系统** 的原生 Wi-Fi + 隔空投送（AWDL / AirDrop）+ **无线随航（Wireless Sidecar / `llw0`）**模块化独立驱动合集，基于 [MT7922AirLink](https://github.com/angus666888/MT7922AirLink) 架构演进。目前已涵盖 **MediaTek（MTK）**、**Intel**、**Realtek（未测试）** 三大平台无线网卡，并将持续扩展 Qualcomm（QCN）等更多 Wi-Fi 芯片支持。
 
