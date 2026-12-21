@@ -10,6 +10,10 @@
 > **原生无线随航（Wireless Sidecar / `llw0`）已支持**
 > - 现已通过 `AirLinkCore.kext` 打通原生低延迟无线通道（`llw0`），支持 Mac 与 iPad **无线随航**。
 > - **已实机验证**：`MT7922` + `macOS 26` + `iPad` 无线随航可用（需配合支持 Continuity 广播的配套蓝牙驱动，且机型满足随航硬件编码要求；其余芯片欢迎实测反馈 log）。
+> - **可能出现问题**如果在设置看到了pad，但是连接超时，且没看到有连接鼠标和键盘，可以隔空投送一个小文件进行握手后连接。暂时不想管，可能是apple问题也可能是驱动问题。
+> - <img width="174" height="161" alt="image" src="https://github.com/user-attachments/assets/1e9c7e3b-a083-4be7-81cb-c99a041c36ee" />
+
+
 > - <img width="4096" height="1890" alt="79380091DF1BB8C1711B19631A29C978" src="https://github.com/user-attachments/assets/6c006c9d-8ed5-4c3a-ad10-6016a6130b82" />
 
 
