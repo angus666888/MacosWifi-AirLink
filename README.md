@@ -14,7 +14,7 @@
 >   1. **设置中可见 iPad 但连接超时（且未出现“连接键盘和鼠标”）**：可先向 iPad 隔空投送一个小文件完成一次握手后再发起随航（可能是 Apple Continuity 侧或驱动侧偶发状态未同步，暂不优先排查）。
 >   2. **随航黑屏、绿屏、间歇卡顿或卡死**：反馈前请先排查并排除 GPU / 硬件编码问题（建议先插 USB 数据线测试有线随航进行区分）：
 >      - **Intel UHD 630 核显**：未启用 Apple 原生 GuC 固件时，易因显卡调度器异常触发随航间歇卡顿、掉帧或长时间使用后绿屏（修复这个问题（依旧不使用guc）后，依旧报错，由于显卡调度器的问题。作者机器在使用igfxfw2=2（好像是这个懒得翻了自己去翻）后得到缓解，本项目不针对 WhateverGreen 进行显卡侧修复）。实测在 `boot-args` 中加入 `igfxfw=2` 启用 Apple 原生 GuC 后可有效缓解。
->      - **NVIDIA 独显**：目前缺少可用的 macOS VideoToolbox 硬件视频编码支持，虽可建立 `llw0` 无线通道，但 iPad 会一直停在“正在连接”不亮屏。典型 `avconferenced` 报错如下：
+>      - **NVIDIA 独显**：目前缺少可用的 macOS VideoToolbox 硬件视频编码支持（nullmoth3.4【可能不准确，不是我的机器，我不用n卡】），虽可建立 `llw0` 无线通道，但 iPad 会一直停在“正在连接”不亮屏（注：我不会向nullmoth发起issue，需要用自行去提交）。典型 `avconferenced` 报错如下：
 >        ```text
 >        vtEncCallback:379 VCPCompressionSession Error: -12912
 >        _VideoTransmitter_CheckStatusAndHandleError:4061 encoder callback error -12912
