@@ -9,14 +9,19 @@
 > [!NOTE]
 > **原生无线随航（Wireless Sidecar / `llw0`）已支持**
 > - 现已通过 `AirLinkCore.kext` 打通原生低延迟无线通道（`llw0`），支持 Mac 与 iPad **无线随航**。
-> - **已实机验证**：`MT7922` + `macOS 26` + `iPad` 无线随航可用（需配合支持 Continuity 广播的配套蓝牙驱动，且机型满足随航硬件编码要求；其余芯片欢迎实测反馈 log）。
-> - **可能出现问题**：1.如果在设置看到了pad，但是连接超时，且没看到有连接鼠标和键盘，可以隔空投送一个小文件进行握手后连接。暂时不想管，可能是apple问题也可能是驱动问题。
-> - 2.如果遇到随航后卡死，请检查确定不是gpu问题后向我提问。目前已知：不使用apple GUC uhd630固件后会报错，导致随航间歇卡顿+掉帧/用一段时间后绿屏，修复这个问题（依旧不使用）后，依旧报错，由于显卡调度器的问题。作者机器在使用igfxfw2=2（好像是这个懒得翻了自己去翻）后得到缓解，目前不考虑针对whatevergreen进行修复。目前n卡对随航貌似不支持，以下是报错实例：vtEncCallback:379 VCPCompressionSession Error: -12912
-_VideoTransmitter_CheckStatusAndHandleError:4061 encoder callback error -12912
-_VideoTransmitter_DequeueEncoderError:4291 disconnecting call for error (801e001e)
+> - **已实机验证**：`MT7922` + `macOS 26` + `iPad` 无线随航可用（需配合支持 Continuity 广播的配套蓝牙驱动，且机型具备可用的硬件视频编码器；其余芯片欢迎实测反馈日志）。
+> - **已知问题与排查**：
+>   1. **设置中可见 iPad 但连接超时（且未出现“连接键盘和鼠标”）**：可先向 iPad 隔空投送一个小文件完成一次握手后再发起随航（可能是 Apple Continuity 侧或驱动侧偶发状态未同步，暂不优先排查）。
+>   2. **随航黑屏、绿屏、间歇卡顿或卡死**：反馈前请先排查并排除 GPU / 硬件编码问题（建议先插 USB 数据线测试有线随航进行区分）：
+>      - **Intel UHD 630 核显**：未启用 Apple 原生 GuC 固件时，易因显卡调度器异常触发随航间歇卡顿、掉帧或长时间使用后绿屏（修复这个问题（依旧不使用guc）后，依旧报错，由于显卡调度器的问题。作者机器在使用igfxfw2=2（好像是这个懒得翻了自己去翻）后得到缓解，本项目不针对 WhateverGreen 进行显卡侧修复）。实测在 `boot-args` 中加入 `igfxfw=2` 启用 Apple 原生 GuC 后可有效缓解。
+>      - **NVIDIA 独显**：目前缺少可用的 macOS VideoToolbox 硬件视频编码支持，虽可建立 `llw0` 无线通道，但 iPad 会一直停在“正在连接”不亮屏。典型 `avconferenced` 报错如下：
+>        ```text
+>        vtEncCallback:379 VCPCompressionSession Error: -12912
+>        _VideoTransmitter_CheckStatusAndHandleError:4061 encoder callback error -12912
+>        _VideoTransmitter_DequeueEncoderError:4291 disconnecting call for error (801e001e)
+>        ```
 > - <img width="174" height="161" alt="image" src="https://github.com/user-attachments/assets/1e9c7e3b-a083-4be7-81cb-c99a041c36ee" />
 > - <img width="4096" height="1890" alt="79380091DF1BB8C1711B19631A29C978" src="https://github.com/user-attachments/assets/6c006c9d-8ed5-4c3a-ad10-6016a6130b82" />
-
 
 
 面向 **上述支持系统** 的原生 Wi-Fi + 隔空投送（AWDL / AirDrop）+ **无线随航（Wireless Sidecar / `llw0`）**模块化独立驱动合集，基于 [MT7922AirLink](https://github.com/angus666888/MT7922AirLink) 架构演进。目前已涵盖 **MediaTek（MTK）**、**Intel**、**Realtek（未测试）** 三大平台无线网卡，并将持续扩展 Qualcomm（QCN）等更多 Wi-Fi 芯片支持。
